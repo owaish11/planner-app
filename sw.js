@@ -1,5 +1,5 @@
-/* 2027 planner — offline shell */
-const CACHE = 'planner-2027-v1';
+/* 2027 planner — offline shell, always fresh when online */
+const CACHE = 'planner-2027-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function networkFirst(req, fallback) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (e) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+    if (fallback) {
+      const shell = await cache.match(fallback);
+      if (shell) return shell;
+    }
+    throw e;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -34,26 +51,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+    event.respondWith(networkFirst(req, './index.html'));
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(req, copy));
-        return res;
-      });
-    })
-  );
+  event.respondWith(networkFirst(req));
 });

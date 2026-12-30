@@ -679,6 +679,7 @@
 
   function bookSheet(id) {
     const book = id ? state.books.find((b) => b.id === id) : null;
+    let status = book ? book.status : 'reading';
     openSheet({
       title: book ? 'Book' : 'Add a book',
       submit: book ? 'Save' : 'Add',
@@ -703,20 +704,20 @@
         const title = String(data.title || '').trim();
         if (!title) { toast('Give it a title'); return false; }
         const pages = clamp(parseInt(data.pages, 10) || 0, 0, 9999);
-        const status = form.dataset.status || (book ? book.status : 'reading');
+        const chosen = status || (book ? book.status : 'reading');
         if (book) {
           book.title = title;
           book.author = String(data.author || '').trim();
           book.pages = pages;
-          if (status !== book.status) {
-            book.status = status;
-            if (status === 'finished') { book.page = pages; book.finishedOn = todayISO(); }
+          if (chosen !== book.status) {
+            book.status = chosen;
+            if (chosen === 'finished') { book.page = pages; book.finishedOn = todayISO(); }
           }
         } else {
           state.books.push({
             id: uid(), title, author: String(data.author || '').trim(), pages,
-            status, page: status === 'finished' ? pages : 0,
-            finishedOn: status === 'finished' ? todayISO() : null,
+            status: chosen, page: chosen === 'finished' ? pages : 0,
+            finishedOn: chosen === 'finished' ? todayISO() : null,
           });
         }
         save(); render();
@@ -730,13 +731,14 @@
     });
 
     const formEl = $('#sheetRoot .sheet');
-    formEl.dataset.status = book ? book.status : 'reading';
-    formEl.querySelectorAll('[data-status]').forEach((b) => {
-      b.addEventListener('click', () => {
-        formEl.dataset.status = b.dataset.status;
-        formEl.querySelectorAll('[data-status]').forEach((x) => x.classList.toggle('is-on', x === b));
+    if (formEl) {
+      formEl.querySelectorAll('[data-status]').forEach((b) => {
+        b.addEventListener('click', () => {
+          status = b.dataset.status;
+          formEl.querySelectorAll('[data-status]').forEach((x) => x.classList.toggle('is-on', x === b));
+        });
       });
-    });
+    }
   }
 
   function resetSheet() {
