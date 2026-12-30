@@ -429,7 +429,7 @@
         <div class="shelf-books">
           ${finished.length ? finished.map((b) => {
             const h = 132 + (String(b.title).length * 5) % 34;
-            const label = String(b.title).length > 24 ? String(b.title).slice(0, 24).trim() + '…' : b.title;
+            const label = String(b.title).length > 15 ? String(b.title).slice(0, 15).trim() + '…' : b.title;
             return `<button class="spine" data-act="openBook" data-id="${b.id}" style="background:${spineColor(b.title)};height:${h}px" title="${esc(b.title)}" aria-label="${esc(b.title)}">${esc(label)}</button>`;
           }).join('') : '<div class="shelf-empty" style="flex:1">Finished books will line up here.</div>'}
         </div>
